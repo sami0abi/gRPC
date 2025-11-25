@@ -1,0 +1,150 @@
+# DEZSYS_GK72_DATAWAREHOUSE_GRPC
+
+Questions
+
+- What is gRPC and why does it work accross languages and platforms?
+  - **High performing Communication framework** for cross systems and Microservices.
+  - Based on RPC-Calling functions on a server as if they were local
+  - Yes it works accross languages and platforms
+- Describe the RPC life cycle starting with the RPC client?
+  - The Client builds a gRPC-Channel to the server
+  - Calls the defined methods
+  - Logs the answer
+- Describe the workflow of Protocol Buffers?
+  - At the compile time protobuf generator generates code
+- What are the benefits of using protocol buffers?
+  - Protobuf is a binary, compact and fast dataformat - ideal for cross systems
+- When is the use of protocol not recommended?
+  - When readability is required
+- List 3 different data types that can be used with protocol buffers?
+  - Int, bool, string
+
+Protocol
+
+The first step would be to create the project. After which you should define a new directory in mane named proto. In which you define a new file named hallo.proto with the following code:
+
+syntax = "proto3";  
+<br/>service HelloWorldService {  
+rpc hello(HelloRequest) returns (HelloResponse) {}  
+}  
+<br/>message HelloRequest {  
+string text = 1;  
+}  
+<br/>message HelloResponse {  
+string text = 1;  
+}
+
+this file defines the API-contract between the client and the Server.
+
+Shows which methods exist, what data is required from the client, what data the server sends back, shows structure and types of data.
+
+The next step was to establish the gradle.build file.
+
+plugins **{  
+**id 'java'  
+id 'com.google.protobuf' version '0.9.5'  
+**}  
+<br/>**repositories **{  
+**mavenCentral()  
+**}  
+<br/>**def grpcVersion = '1.70.0'  
+def protobufVersion = '3.25.8'  
+def protocVersion = protobufVersion  
+<br/>dependencies **{  
+**implementation "io.grpc:grpc-netty:\$**{**grpcVersion**}**"  
+implementation "io.grpc:grpc-protobuf:\$**{**grpcVersion**}**"  
+implementation "io.grpc:grpc-stub:\$**{**grpcVersion**}**"  
+<br/>// Java 9+ annotation workaround  
+if (JavaVersion._current_().isJava9Compatible()) {  
+compileOnly 'org.apache.tomcat:annotations-api:6.0.53'  
+annotationProcessor "jakarta.annotation:jakarta.annotation-api:2.1.1"  
+}  
+<br/>testImplementation 'junit:junit:4.13.2'  
+**}  
+<br/>**protobuf **{  
+**protoc **{  
+**artifact = "com.google.protobuf:protoc:\$**{**protocVersion**}**"  
+**}  
+**plugins **{  
+**grpc **{  
+**artifact = "io.grpc:protoc-gen-grpc-java:\$**{**grpcVersion**}**"  
+**}  
+}  
+**generateProtoTasks **{  
+**all()\*.plugins **{** grpc **{} }  
+}  
+}  
+<br/>**tasks.register('runServer', JavaExec) **{  
+**group = 'application'  
+description = 'Runs the gRPC server'  
+classpath = sourceSets.main.runtimeClasspath  
+mainClass = 'HelloWorldServer'  
+**}  
+<br/>**tasks.register('runClient', JavaExec) **{  
+**group = 'application'  
+description = 'Runs the gRPC client'  
+classpath = sourceSets.main.runtimeClasspath  
+mainClass = 'HelloWorldClient'  
+args 'Thomas'  
+args 'Micheler'  
+**}**
+
+![](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACMAAABuCAYAAACtH6rrAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAAAQAAAEgAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAACOgAwAEAAAAAQAAAG4AAAAA6+WyXAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAnxJREFUaAXtmVFy6jAMReFN94W6MtyVoa6Mp8v4elIPikUbh49IM0K2Ikvi2IGGnk/zRCw19GIKkcfr6aRmP+v4hzn/mG07ua+ke1r3Y2XBVpdIQUcJ/40C/nB9WXw5dlPObMYt6l3IZg5P5rsSEI9E788z0xPhPMmQRG+TTE+E85lktBbhnxCs6dqZzbhFvQvZTJLxCHj+PDNJxiPg+fPMJBmPgOfPM+OR4YO/WMDVCcIjR3Gube4Wy4ifL9b09ouqzBteSzKo9WWqGCxEbHwxhYWq6XSRlQq4Bmrhd1hzvbyOd5PWBG81bOatTbB4pBlh8IuW6/gDwHD5qBkkvNYs4aTDqk7AWjPF1vDQ4k7DfKosb20WKjYgDfh2aQSFejJivmUjiIEUUzHdXYpVvK9otCFsMfJIdEFPBuuK6dn0syq2CUoRDt5pixXHO4WNCOlGYh8xz8iEF28dmM1sQZRnQALJEIP4WyC2hUS3iUlxV2lbvfOgWD0SYUORFqSue2XNiV8HWEwRG1xMYSlqA3zuREVq4Hd0AeLQTDG9mj4TNeduW0MyKErBu9Gq9O1iSWaXYqMi0btplGeT69mMhzHJJBmPgOfPM5NkPAKeP89MkvEIeP48M0nGI+D5D3FmtL57PH+F5RBkwjT2CrxbIWhYDrNNWpFIFM1hyESBtLiZZPjbTG5Tw10HWm34U3jmNvXNDefZzBDRpICXvhIOtU1aiUuE/KHIRIC0mCTTUHSDJNMBadMk01B0gyTTAWnTJNNQdIMk0wFpU/7DtDl2HMiiFsZldjN4dkKha7V8UoCvFz33no3nYvluTk5d+NF0md0M6hW8VNHO0v+w/wGn11x7hmkAqgAAAABJRU5ErkJggg==)![](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAZCAYAAADe1WXtAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAAAQAAAEgAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAABWgAwAEAAAAAQAAABkAAAAAPtGSDAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAJZJREFUSA3tVQEKgCAMtD6WT1sv015WGziJUHdhEFiDpexu17bQnGtbYHhPTm0qjqqgrpDwbOhPjIuvibcY/NuwVmsmWpWaAiXCL1qaSl9svJn6NJCIDGbc9rdvto90nTmvfn29nGMup3NDnA9f0Mi7/EmQkIQWxzMorhUG3sMmPzVil5l59prFGnCJy+EgiclDK3pidQcmjSyDEGvudwAAAABJRU5ErkJggg==)![](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAYAAAAWCAYAAADjGu3TAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAAAQAAAEgAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAAagAwAEAAAAAQAAABYAAAAA+ErHJAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAEFJREFUKBVjZsAE+4FCisjCDkDOfyQMlmtAEoBJMiALgtggo/4zAQkQOADEjkDcAMQ4AYoODFUwo0Yl4CFAjyABAKjbELpJEuk4AAAAAElFTkSuQmCC)![](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAADECAYAAACWXKFYAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAAAQAAAEgAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAABCgAwAEAAAAAQAAAMQAAAAAuxrFaAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAkNJREFUaAXtWAFuwyAMrKb9q97Lmp/Ve9mGEzuiNA4YiIqQIyUm2BxnH9Bst5t+LcH1DPefckPoV68leLSB0g/q6OCQmZezoDOfzHIWs/q+shGZgEsAgCfFzOSr+1IGvx9jUDLxHnNUgzt7cY86aRwBnISXuYpXIcE1M0gBgEki26zRAIrWAKGnANkZ04DxAEyLqEsN0pqYFlEXBuOpkNYk+x6nAByN2VFRQAwQdZc3uwIAz1u8Eym+KwMmYDNjMTBv5S5FjCtm3spdGHRTATgXZFtsujEonjENFAbADtNGojECwOPtZhyAqn0wSQ1Et6qdOEkNxliJIFLU2DgFbAWoGT/LeQCcvPk8pHGxCoxjMw7QqYjVR7rLuK3Yz69E4lH9q+QyjiLj5xeSM+h0qG5LqvLpKoyiArKCUKOky7jJKN+H1UVErr58qZjE6KpCVQpCt/oXWlJARjKzEABhYrYCIFI+rAgCgNaBEi8A8g7SqLFVSsQMkGcFy+wxgGXcYSzNTGk8D71KZzODZoCUmFmJZgYTAiBXFdLqau8T1kBLVe3vXgM5G0GdMnF0Z5Dg518nZICc9T2f/RYxYQ1KU9/jmmuwI0UN09HezMABLvqbCVlSiKRVm67CRSqoFT9yTKDCUVoQOulQeR45074JauAp+GaiZe3rwGvg62A74H0vdNgLWynfn8Vf7OOqgJwVvGf32vP9+vr2BtzziDzSh6HvJ+p/adLXiRRSswuNyDGgGAw3/V+BLF24PjMPCH5iQfb0+gcrh1i1EFyiQQAAAABJRU5ErkJggg==)![](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAABbCAYAAABOFcTSAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAAAQAAAEgAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAAigAwAEAAAAAQAAAFsAAAAAGQ2jSgAAAAlwSFlzAAALEwAACxMBAJqcGAAAAItJREFUSA3tltEJgDAMRIsu4ia6mV3FSaqb6CSa0DREOJB+Chc4PJJY5HFIU6qV5XGb1HsN5lbvAJOlp28XMEvtBJ0dXwto/jqBC5BAbUbUcI0LHaBmQ7gjlCTZQRIB9B5JkqSHQQzzwDwwD5EA8xBp/Ob/sISvjt7bel3WazNSGWVwiSbRaVLfansAVJwTp8cKqnEAAAAASUVORK5CYII=)
+
+The Gradle file has a few main components:
+
+- Activating plugins and dependencies
+- Proto creates Java Classes for messaging & generates Protobuf- and gRPC specific code for all proto files.
+- Starting the Server and the client
+
+- ./gradlew build
+
+New file in the Java directory: HelloWorldServiceImpl
+
+import io.grpc.stub.StreamObserver;  
+<br/>public class HelloWorldServiceImpl extends HelloWorldServiceGrpc.HelloWorldServiceImplBase{  
+<br/>@Override  
+public void hello( Hello.HelloRequest request, StreamObserver&lt;Hello.HelloResponse&gt; responseObserver) {  
+<br/>System._out_.println("Handling hello endpoint: " + request.toString());  
+<br/>String text = "Hello World, " + request.getFirstname() + " " + request.getLastname();  
+Hello.HelloResponse response = Hello.HelloResponse._newBuilder_().setText(text).build();  
+<br/>responseObserver.onNext(response);  
+responseObserver.onCompleted();  
+<br/>}  
+}
+
+this class handles the response from the client by getting the input and printing it on the Terninal
+
+The next file is in the same directory and is for the implementation of the server
+
+import io.grpc.Server;  
+import io.grpc.ServerBuilder;  
+<br/>import java.io.IOException;  
+<br/>public class HelloWorldServer {  
+<br/>private static final int _PORT_ \= 50051;  
+private Server server;  
+<br/>public void start() throws IOException {  
+server = ServerBuilder._forPort_(_PORT_)  
+.addService(new HelloWorldServiceImpl())  
+.build()  
+.start();  
+}  
+<br/>public void blockUntilShutdown() throws InterruptedException {  
+if (server == null) {  
+return;  
+}  
+server.awaitTermination();  
+}  
+<br/>public static void main(String\[\] args) throws InterruptedException, IOException {  
+HelloWorldServer server = new HelloWorldServer();  
+System._out_.println("\\n\\n");  
+System._out_.println( "HelloWorld Service is running!");  
+System._out_.println("\\n\\n");  
+server.start();  
+server.blockUntilShutdown();  
+}  
+<br/>}
+
+This class builds a server on the given port
+
+After that you are able to run the Gradle, Server, and Client files.
